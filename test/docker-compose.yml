@@ -1,6 +1,6 @@
 services:
   marina:
-    image: polarfoxdev/marina:0.7.1
+    image: ${MARINA_IMAGE:-polarfoxdev/marina:1.0.0}
     container_name: marina
     restart: unless-stopped
     volumes:
@@ -18,7 +18,7 @@ services:
       - MARIADB_ROOT_PASSWORD=maripass
 
   app:
-    image: alpine:3.20
+    image: alpine:3.25
     container_name: app
     command: ["sh", "-lc", "echo 'volume test data' > /mnt/data/test.txt && dd if=/dev/urandom of=/mnt/data/random.bin bs=1M count=10 && sleep infinity"]
     volumes:
