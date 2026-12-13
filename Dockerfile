@@ -1,42 +1,37 @@
-FROM alpine:3.22
+ARG ALPINE_VERSION=3.25
 
-RUN apk add --no-cache --update \
-    gpg  \
-    gpg-agent \
-    bash \
-    python3 \
-    py3-pip \
-    gcc \
-    musl-dev \
-    python3-dev \
-    libffi-dev \
-    openssl-dev \
-    cargo \
-    make
+# Build stage: install the Azure CLI into a virtual environment.
+# All of its dependencies ship musllinux wheels, so no compiler toolchain is needed.
+FROM alpine:${ALPINE_VERSION} AS build
 
-# Create and activate a virtual environment for Azure CLI
+ARG AZURE_CLI_VERSION=2.94.1
+
+RUN apk add --no-cache python3
+
 RUN python3 -m venv /opt/venv \
-    && . /opt/venv/bin/activate \
-    && pip install --upgrade pip \
-    && pip install --no-cache-dir azure-cli \
-    && deactivate
+    && /opt/venv/bin/pip install --no-cache-dir --upgrade pip \
+    && /opt/venv/bin/pip install --no-cache-dir --only-binary=:all: "azure-cli==${AZURE_CLI_VERSION}"
 
-# Clean up unnecessary build tools
-RUN apk del \
-    gcc \
-    musl-dev \
-    python3-dev \
-    libffi-dev \
-    openssl-dev \
-    cargo \
-    make \
-    && rm -rf /var/cache/apk/*
+# Runtime stage
+FROM alpine:${ALPINE_VERSION}
 
-# Update PATH to include the virtual environment
-ENV PATH="/opt/venv/bin:$PATH"
+# coreutils: GNU date (busybox date can't do relative dates like "-7 days")
+RUN apk add --no-cache \
+    bash \
+    coreutils \
+    gpg \
+    gpg-agent \
+    jq \
+    python3 \
+    tar
+
+COPY --from=build /opt/venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH" \
+    AZURE_CORE_COLLECT_TELEMETRY=0 \
+    AZURE_CORE_ONLY_SHOW_ERRORS=1
 
 COPY backup.sh /backup.sh
 RUN chmod +x /backup.sh
 
-# The backup script will be executed by Marina
+# Marina starts the container with /backup.sh as its command
 ENTRYPOINT ["/backup.sh"]

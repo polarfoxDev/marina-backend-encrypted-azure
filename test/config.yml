@@ -1,6 +1,6 @@
 instances:
   - id: azure
-    customImage: polarfoxdev/marina-backend-encrypted-azure:0.2.2
+    customImage: polarfoxdev/marina-backend-encrypted-azure:1.0.0
     schedule: "* * * * *"
     env:
       ACCOUNT_KEY: your_account_key_here
@@ -8,7 +8,8 @@ instances:
       CONTAINER_NAME: your_container_name_here
       BLOB_TIER: Cool
       ENCRYPTION_PASSWORD: your_gpg_passphrase_here
+      KEEP_DAYS: 1
     targets:
       - db: db
       - volume: test_data
-# copy this file to .config.secret.yml and fill in the correct values for testing
+# Template for .config.secret.yml. ./azure.sh setup writes that file for you.
